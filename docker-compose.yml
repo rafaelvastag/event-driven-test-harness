@@ -1,0 +1,75 @@
+# Ambiente de teste isolado:
+#   - Mongo + emulador do Azure Service Bus (que depende de um SQL Server)
+#   - servico-estado: a aplicação testada, ouvindo as filas de TESTE
+#   - teste-automatizado: dispara os cenários via HTTP (porta 8080)
+#
+# Filas, banco e collection vêm de variáveis de ambiente (defaults abaixo).
+# Para trocar: FILA_ENTRADA=minha-fila docker compose up   ou um arquivo .env
+
+name: harness-reforma-tributaria
+
+x-ambiente-alvo: &ambiente-alvo
+  SERVICEBUS_CONNECTION_STRING: "Endpoint=sb://servicebus-emulator;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+  MONGO_URI: "mongodb://mongo:27017"
+  MONGO_DATABASE: ${MONGO_DATABASE:-reforma_tributaria}
+  MONGO_COLLECTION: ${MONGO_COLLECTION:-registros_teste}
+  FILA_ENTRADA: ${FILA_ENTRADA:-rt-entrada-teste}
+  FILA_SAIDA: ${FILA_SAIDA:-rt-saida-teste}
+
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Senha_Forte_123!}
+
+  servicebus-emulator:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    volumes:
+      - ./servicebus/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json
+    environment:
+      ACCEPT_EULA: "Y"
+      SQL_SERVER: sqlserver
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Senha_Forte_123!}
+    ports:
+      - "5672:5672"
+      - "5300:5300"
+    depends_on:
+      - sqlserver
+
+  servico-estado:
+    build: ./servico-estado
+    environment:
+      <<: *ambiente-alvo
+      # API externa aponta para o simulador da aplicação de teste (em produção: URL real)
+      # passa pelo balanceador, como no ambiente corporativo
+      API_AUTORIZACAO_URL: ${API_AUTORIZACAO_URL:-http://balanceador:8080/simulador}
+    depends_on:
+      - mongo
+      - servicebus-emulator
+    restart: on-failure
+
+  # Duas réplicas, como no ambiente corporativo: todo estado compartilhado fica no Mongo
+  teste-automatizado:
+    build: ./teste-automatizado
+    environment: *ambiente-alvo
+    deploy:
+      replicas: ${REPLICAS_TESTE:-2}
+    depends_on:
+      - servico-estado
+    restart: on-failure
+
+  balanceador:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./balanceador/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      - teste-automatizado
+    restart: on-failure

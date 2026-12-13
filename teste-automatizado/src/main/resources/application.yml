@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: teste-automatizado
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://localhost:27017}
+      database: ${MONGO_DATABASE:reforma_tributaria}
+
+server:
+  port: ${PORT:8080}
+
+# Conexão do framework de teste com o Service Bus
+teste:
+  servicebus:
+    connection-string: ${SERVICEBUS_CONNECTION_STRING:Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;}
+  threads-paralelo: ${THREADS_PARALELO:4}
+
+# A aplicação sob teste: mesmas variáveis que ela usa
+alvo:
+  fila-entrada: ${FILA_ENTRADA:rt-entrada-teste}
+  fila-saida: ${FILA_SAIDA:rt-saida-teste}
+  collection: ${MONGO_COLLECTION:registros_teste}
+  timeout: ${TIMEOUT_CENARIO:30s}
+
+logging:
+  level:
+    com.azure: WARN
+    br.com.exemplo: INFO
