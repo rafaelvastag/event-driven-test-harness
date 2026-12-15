@@ -1,5 +1,7 @@
 # Harness de teste – Reforma Tributária
 
+> 🥒 Versão com **Cucumber/Gherkin** dos mesmos cenários: [`teste-cucumber/`](teste-cucumber/README.md).
+>
 > 📄 A proposta de padrão para os times (contexto, decisões, passo a passo e pontos em aberto) está em [`docs/proposta-testes-automatizados.md`](docs/proposta-testes-automatizados.md).
 
 Dois projetos e um ambiente Docker isolado:

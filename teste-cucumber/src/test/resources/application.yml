@@ -1,0 +1,26 @@
+spring:
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://localhost:27017}
+      database: ${MONGO_DATABASE:reforma_tributaria}
+
+# Porta da API externa simulada. A aplicação testada aponta para ela com
+# API_AUTORIZACAO_URL=http://<host-dos-testes>:8080/simulador
+server:
+  port: ${PORT:8080}
+
+teste:
+  servicebus:
+    connection-string: ${SERVICEBUS_CONNECTION_STRING:Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;}
+
+# A aplicação sob teste: as mesmas variáveis que ela usa
+alvo:
+  fila-entrada: ${FILA_ENTRADA:rt-entrada-teste}
+  fila-saida: ${FILA_SAIDA:rt-saida-teste}
+  collection: ${MONGO_COLLECTION:registros_teste}
+  timeout: ${TIMEOUT_CENARIO:30s}
+
+logging:
+  level:
+    root: WARN
+    br.com.exemplo: INFO
